@@ -1,0 +1,41 @@
+SmartHr App Version 0.7 - Salary increments with effective dates and history
+=============================================================================
+Not compiled, not run, no database available. Checks actually done: bracket balance
+of all .dart files; local simulation of every regex patch in PHASE114 against
+fragments of your live payroll_generate text; arithmetic check of the day-weighted
+salary. flutter analyze / build / migration on a database: NOT RUN.
+
+BUG FOUND AND FIXED (app, important)
+  Bulk Salary Update loaded "deductions" and "overtime_rate", but your table columns
+  are standard_deductions and overtime_hourly_rate (confirmed from your column list).
+  The dialog therefore showed 0 for both, and Save All / Save This Employee wrote
+  0 back for Standard Deductions and OT Rate / Hour. Fixed: it now reads the real
+  columns. Until you install this version, do not use Bulk Salary Update on live data
+  without checking those two fields.
+
+SALARY INCREMENTS (inside the existing Salary Structure > Bulk Salary Update screen)
+  - "Effective date" button (default: first day of the current month).
+  - Changed amounts become a dated version; unchanged employees are skipped, so no
+    noise versions. Individual Save and Save All both use it.
+  - "Salary history" button inside each employee row lists all versions.
+  - Employee search, branch/department filters, Select All were already there.
+  - If PHASE114 is not applied yet, the app falls back to the old payroll_set_salary.
+
+PHASE114_SALARY_VERSIONS_AND_INCREMENTS.sql (not executed; staging first)
+  - New table salary_structure_versions (HR read only) + functions
+    payroll_schedule_salary_change and payroll_apply_due_salary_versions.
+  - payroll_set_salary now creates a version effective from the 1st of the current
+    month (same effect as before on the current month; older months keep old salary).
+  - Patches the LIVE payroll_generate: each payroll month uses the salary that applied
+    on each day of that month (increment on the 16th = old salary for days 1-15, new
+    salary from day 16; attendance proration unchanged). Re-opened old months use the
+    salary of that time. It stops with an error and changes nothing if the live text
+    differs. Safe to re-run.
+  - Refuses a change effective in a month that already has an approved payroll.
+
+NOT COVERED
+  - Daily-wage rate (employee_daily_wage), OT rate, PF/ESI/TDS settings: current value
+    only, no history.
+  - Existing draft payroll rows are not recalculated.
+  - Everything still pending from 0.6 (Common Add, employer ESI screen/payslip,
+    Other Earnings, per-employee proration switch, full RLS/permission audit).
